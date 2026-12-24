@@ -84,18 +84,18 @@ lookback_TW_20260208_36_hours.csv
 分析 2025 年 1 月的台灣測量資料：
 
 ```bash
-uv run python ooni.py span --start=2025/01/01 --end=2025/01/31 --loc=TW --chunk=40
+uv run python ooni.py span --start=2025/01/01 --end=2025/02/01 --loc=TW --chunk=40
 ```
 
 **參數說明：**
 - `--start`: 開始日期（格式：YYYY/MM/DD）
-- `--end`: 結束日期（格式：YYYY/MM/DD）
+- `--end`: 結束日期（格式：YYYY/MM/DD），不包含當天。要涵蓋整個 1 月時寫 2 月 1 日
 - `--loc`: 地區代碼
 - `--chunk`: 平行處理的批次大小（預設：40）
 
 **輸出檔案：**
 ```
-span_TW_20250101_20250131.csv
+span_TW_20250101_20250201.csv
 ```
 
 #### 3. 轉換為行格式
@@ -146,10 +146,11 @@ asn-coverage/
 ├── ooni.py           # OONI 資料分析主程式
 ├── ripe.py           # RIPE ASN 資料工具
 ├── pyproject.toml    # 專案依賴設定
-├── img/              # 圖片資源
-│   └── ooni-asn.svg  # 資料流程圖
-└── asn_datas/        # 資料輸出目錄
+└── img/              # 圖片資源
+    └── ooni-asn.svg  # 資料流程圖
 ```
+
+輸出的 CSV 都寫在執行指令的目錄。
 
 ## 🔧 技術實作
 
@@ -217,7 +218,7 @@ uv run python ooni.py lookback --units=168 --loc=KR --frame=hours
 分析整個月份的資料變化：
 
 ```bash
-uv run python ooni.py span --start=2026/01/01 --end=2026/01/31 --loc=TW --chunk=50
+uv run python ooni.py span --start=2026/01/01 --end=2026/02/01 --loc=TW --chunk=50
 ```
 
 ### 案例 3：識別測量盲點
@@ -234,7 +235,8 @@ uv run python ripe.py save --loc=TW
 uv run python ooni.py lookback --units=720 --loc=TW --frame=hours
 
 # 轉換為行格式便於分析
-uv run python ooni.py sheetrow --path=./lookback_TW_*.csv
+# 檔名裡的日期換成執行當天（UTC），一次轉換一個檔案
+uv run python ooni.py sheetrow --path=./lookback_TW_20260208_720_hours.csv
 ```
 
 ## ⚠️ 已知問題
@@ -253,9 +255,9 @@ uv run python ooni.py sheetrow --path=./lookback_TW_*.csv
 
 ## 📊 效能優化
 
-- **平行下載**: 預設使用 5 個執行緒同時下載檔案
+- **平行處理**: `lookback` 一次同時處理 5 個小時的資料，`span` 依 `--chunk` 的設定，預設 40 個小時
 - **批次處理**: `span` 命令支援 `--chunk` 參數調整批次大小
-- **記憶體管理**: 使用串流方式處理 GZIP 資料，避免一次載入整個檔案
+- **記憶體用量**: 每個檔案會先完整下載到記憶體，再逐行解壓縮與統計。同時處理的時段越多，記憶體用量越高
 - **進度追蹤**: 即時顯示下載進度，方便監控長時間任務
 
 ## 🔍 疑難排解
@@ -276,7 +278,7 @@ Config(
 減少 `--chunk` 參數值：
 
 ```bash
-uv run python ooni.py span --start=2026/01/01 --end=2026/01/31 --loc=TW --chunk=10
+uv run python ooni.py span --start=2026/01/01 --end=2026/02/01 --loc=TW --chunk=10
 ```
 
 ### 無法存取 S3
@@ -310,7 +312,7 @@ uv run python ooni.py span --start=2026/01/01 --end=2026/01/31 --loc=TW --chunk=
 
 相依套件由 Dependabot 每週檢查一次，設定在 `.github/dependabot.yml`。`uv.lock` 的 Python 套件合成一個 PR，GitHub Actions 的版本另外開。
 
-每個 PR 都會執行兩支 workflow：`check-ripe.yml` 下載 RIPE 的 ASN 清單，`lookback-ooni.yml` 回溯台灣、日本、香港最近 36 小時的 OONI 資料，各在兩個 Ubuntu 版本與 Python 3.12、3.13 上執行。兩支每天也會排程執行一次，確認上游的資料來源仍然可用。
+每個 PR 都會執行兩支 workflow：`check-ripe.yml` 下載 RIPE 的 ASN 清單，`lookback-ooni.yml` 回溯台灣、日本、香港、中國最近 36 小時的 OONI 資料，各在兩個 Ubuntu 版本與 Python 3.12、3.13 上執行。兩支每天也會排程執行一次，確認上游的資料來源仍然可用。
 
 手動升級：
 
@@ -423,18 +425,18 @@ lookback_TW_20260208_36_hours.csv
 Analyze Taiwan measurement data for January 2025:
 
 ```bash
-uv run python ooni.py span --start=2025/01/01 --end=2025/01/31 --loc=TW --chunk=40
+uv run python ooni.py span --start=2025/01/01 --end=2025/02/01 --loc=TW --chunk=40
 ```
 
 **Parameters:**
 - `--start`: Start date (format: YYYY/MM/DD)
-- `--end`: End date (format: YYYY/MM/DD)
+- `--end`: End date (format: YYYY/MM/DD), not included. To cover all of January, use February 1
 - `--loc`: Region code
 - `--chunk`: Batch size for parallel processing (default: 40)
 
 **Output File:**
 ```
-span_TW_20250101_20250131.csv
+span_TW_20250101_20250201.csv
 ```
 
 #### 3. Convert to Row Format
@@ -485,10 +487,11 @@ asn-coverage/
 ├── ooni.py           # OONI data analysis main program
 ├── ripe.py           # RIPE ASN data tool
 ├── pyproject.toml    # Project dependencies
-├── img/              # Image resources
-│   └── ooni-asn.svg  # Data flow diagram
-└── asn_datas/        # Data output directory
+└── img/              # Image resources
+    └── ooni-asn.svg  # Data flow diagram
 ```
+
+Output CSV files are written to the directory you run the command in.
 
 ## 🔧 Technical Implementation
 
@@ -556,7 +559,7 @@ uv run python ooni.py lookback --units=168 --loc=KR --frame=hours
 Analyze data changes over an entire month:
 
 ```bash
-uv run python ooni.py span --start=2026/01/01 --end=2026/01/31 --loc=TW --chunk=50
+uv run python ooni.py span --start=2026/01/01 --end=2026/02/01 --loc=TW --chunk=50
 ```
 
 ### Case 3: Identify Measurement Blind Spots
@@ -573,7 +576,8 @@ uv run python ripe.py save --loc=TW
 uv run python ooni.py lookback --units=720 --loc=TW --frame=hours
 
 # Convert to row format for easier analysis
-uv run python ooni.py sheetrow --path=./lookback_TW_*.csv
+# Use the date you ran it (UTC) in the file name; one file at a time
+uv run python ooni.py sheetrow --path=./lookback_TW_20260208_720_hours.csv
 ```
 
 ## ⚠️ Known Issues
@@ -592,9 +596,9 @@ uv run python ooni.py sheetrow --path=./lookback_TW_*.csv
 
 ## 📊 Performance Optimization
 
-- **Parallel Download**: Default uses 5 threads for simultaneous downloads
+- **Parallel Processing**: `lookback` processes 5 hours of data at a time; `span` follows `--chunk`, 40 hours by default
 - **Batch Processing**: `span` command supports `--chunk` parameter to adjust batch size
-- **Memory Management**: Uses streaming to process GZIP data, avoiding loading entire files
+- **Memory Use**: Each file is downloaded into memory in full, then decompressed and counted line by line. The more hours processed at once, the more memory it takes
 - **Progress Tracking**: Real-time download progress display for monitoring long-running tasks
 
 ## 🔍 Troubleshooting
@@ -615,7 +619,7 @@ Config(
 Reduce `--chunk` parameter value:
 
 ```bash
-uv run python ooni.py span --start=2026/01/01 --end=2026/01/31 --loc=TW --chunk=10
+uv run python ooni.py span --start=2026/01/01 --end=2026/02/01 --loc=TW --chunk=10
 ```
 
 ### Cannot Access S3
@@ -649,7 +653,7 @@ For adding other data sources or analysis features, refer to:
 
 Dependabot checks dependencies weekly, configured in `.github/dependabot.yml`. Python packages in `uv.lock` are grouped into one PR, and GitHub Actions versions get their own.
 
-Every PR runs two workflows: `check-ripe.yml` downloads the RIPE ASN list, and `lookback-ooni.yml` looks back over the last 36 hours of OONI data for Taiwan, Japan and Hong Kong, each on two Ubuntu releases with Python 3.12 and 3.13. Both also run once a day on a schedule, to confirm the upstream data sources are still reachable.
+Every PR runs two workflows: `check-ripe.yml` downloads the RIPE ASN list, and `lookback-ooni.yml` looks back over the last 36 hours of OONI data for Taiwan, Japan, Hong Kong and China, each on two Ubuntu releases with Python 3.12 and 3.13. Both also run once a day on a schedule, to confirm the upstream data sources are still reachable.
 
 To upgrade by hand:
 
