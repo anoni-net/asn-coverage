@@ -680,4 +680,4 @@ GPL-3.0, see [LICENSE](LICENSE)
 
 ---
 
-**Copyright © 2023-2026 anoni.net ASN Coverage Project**
+**Copyright © 2023-2027 anoni.net ASN Coverage Project**
